@@ -1,0 +1,76 @@
+package repositories
+
+import models.Programa
+import com.mongodb.client.MongoCollection
+import com.mongodb.client.model.Filters
+import com.mongodb.client.model.Updates
+import org.bson.types.ObjectId
+
+class ProgramaRepository(
+    private val collection: MongoCollection<Programa>
+) {
+    private val allowedPatchFields = setOf(
+        "instancia_id",
+        "instancia",
+        "nombre",
+        "area",
+        "carreras_requeridas",
+        "objetivo",
+        "impacto_social",
+        "responsable",
+        "tipo_actividad",
+        "compensacion_economica",
+        "beneficiarios_directos",
+        "beneficiarios_indirectos",
+        "fecha_solicitud",
+        "fecha_inicio",
+        "fecha_termino"
+    )
+
+    fun findAll(): List<Programa> = collection.find().toList()
+
+    fun create(programa: Programa): Result<Programa> {
+        val claveLimpia = programa.clave.orEmpty().trim()
+        if (claveLimpia.isEmpty()) {
+            return Result.failure(IllegalArgumentException("La clave del programa es obligatoria"))
+        }
+
+        val existe = collection.find(Filters.eq("clave", claveLimpia)).first()
+        if (existe != null) {
+            return Result.failure(DuplicateEntityException("La clave ya existe"))
+        }
+
+        val aGuardar = programa.copy(
+            clave = claveLimpia,
+            nombre = programa.nombre?.trim(),
+            area = programa.area?.trim()
+        )
+
+        collection.insertOne(aGuardar)
+        return Result.success(aGuardar)
+    }
+
+    fun patchById(id: ObjectId, payload: Map<String, Any?>): Result<Long> {
+        val safeUpdates = payload
+            .filterKeys { key -> key in allowedPatchFields }
+            .map { (key, value) -> Updates.set(key, value) }
+
+        if (safeUpdates.isEmpty()) {
+            return Result.failure(IllegalArgumentException("No hay campos válidos para actualizar"))
+        }
+
+        val result = collection.updateOne(Filters.eq("_id", id), Updates.combine(safeUpdates))
+        if (result.matchedCount == 0L) {
+            return Result.failure(NotFoundEntityException("No existe"))
+        }
+        return Result.success(result.modifiedCount)
+    }
+
+    fun deleteById(id: ObjectId): Result<Long> {
+        val result = collection.deleteOne(Filters.eq("_id", id))
+        if (result.deletedCount == 0L) {
+            return Result.failure(NotFoundEntityException("No existe"))
+        }
+        return Result.success(result.deletedCount)
+    }
+}
