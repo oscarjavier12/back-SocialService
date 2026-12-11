@@ -71,4 +71,9 @@ class GlobalExceptionHandler {
                     "message" to (ex.message ?: "Error interno del servidor")
                 )
             )
+
+	@ExceptionHandler(com.mongodb.MongoWriteException::class)
+fun handleMongoWrite(ex: com.mongodb.MongoWriteException): ResponseEntity<Map<String, Any>> =
+    if (ex.code == 11000) handleConflict(DuplicateEntityException("El registro ya existe"))
+    else handleGeneric(ex)
 }

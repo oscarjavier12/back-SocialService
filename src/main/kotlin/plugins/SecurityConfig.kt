@@ -128,7 +128,11 @@ class SecurityConfig(
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val config = CorsConfiguration().apply {
-            allowedOrigins = listOf("http://localhost:4200")
+            allowedOrigins = listOf(
+		    "https://mireparto.online",
+		    "http://localhost:4200",
+		    "https://sitvogest.mireparto.online"
+	    )
             allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             allowedHeaders = listOf("Content-Type", "Authorization")
             allowCredentials = true
