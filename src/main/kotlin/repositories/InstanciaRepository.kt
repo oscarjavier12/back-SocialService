@@ -4,6 +4,9 @@ import models.Instancia
 import com.mongodb.client.MongoCollection
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.Updates
+import com.mongodb.client.model.Collation
+import com.mongodb.client.model.CollationStrength
+import com.mongodb.client.model.Sorts
 import org.bson.types.ObjectId
 
 class InstanciaRepository(
@@ -17,8 +20,16 @@ class InstanciaRepository(
         "telefono",
         "correo"
     )
+    private val ordenEs = Collation.builder()
+        .locale("es")
+        .collationStrength(CollationStrength.SECONDARY)
+        .build()
 
-    fun findAll(): List<Instancia> = collection.find().toList()
+    fun findAll(): List<Instancia> =
+        collection.find()
+            .sort(Sorts.ascending("nombre"))
+            .collation(ordenEs)
+            .toList()
 
     fun create(instancia: Instancia): Result<Instancia> {
         val nombreLimpio = instancia.nombre.orEmpty().trim()

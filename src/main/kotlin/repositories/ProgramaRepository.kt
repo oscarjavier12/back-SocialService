@@ -4,6 +4,9 @@ import models.Programa
 import com.mongodb.client.MongoCollection
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.Updates
+import com.mongodb.client.model.Collation
+import com.mongodb.client.model.CollationStrength
+import com.mongodb.client.model.Sorts
 import org.bson.types.ObjectId
 
 class ProgramaRepository(
@@ -26,8 +29,16 @@ class ProgramaRepository(
         "fecha_inicio",
         "fecha_termino"
     )
+    private val ordenEs = Collation.builder()
+        .locale("es")
+        .collationStrength(CollationStrength.SECONDARY)
+        .build()
 
-    fun findAll(): List<Programa> = collection.find().toList()
+    fun findAll(): List<Programa> =
+        collection.find()
+            .sort(Sorts.ascending("nombre"))
+            .collation(ordenEs)
+            .toList()
 
     fun create(programa: Programa): Result<Programa> {
         val claveLimpia = programa.clave.orEmpty().trim()
