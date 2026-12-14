@@ -1,5 +1,6 @@
 package repositories
 
+import config.TextoFormato
 import models.Programa
 import com.mongodb.client.MongoCollection
 import com.mongodb.client.model.Filters
@@ -29,6 +30,9 @@ class ProgramaRepository(
         "fecha_inicio",
         "fecha_termino"
     )
+    // Campos que aceptan <b>, <i>, <u>
+    private val camposConFormato = setOf("nombre", "objetivo", "impacto_social")
+
     private val ordenEs = Collation.builder()
         .locale("es")
         .collationStrength(CollationStrength.SECONDARY)
@@ -53,8 +57,10 @@ class ProgramaRepository(
 
         val aGuardar = programa.copy(
             clave = claveLimpia,
-            nombre = programa.nombre?.trim(),
-            area = programa.area?.trim()
+            nombre = TextoFormato.limpiar(programa.nombre),
+            area = programa.area?.trim(),
+            objetivo = TextoFormato.limpiar(programa.objetivo),
+            impacto_social = TextoFormato.limpiar(programa.impacto_social)
         )
 
         collection.insertOne(aGuardar)
@@ -64,7 +70,10 @@ class ProgramaRepository(
     fun patchById(id: ObjectId, payload: Map<String, Any?>): Result<Long> {
         val safeUpdates = payload
             .filterKeys { key -> key in allowedPatchFields }
-            .map { (key, value) -> Updates.set(key, value) }
+            .map { (key, value) ->
+                val limpio = if (key in camposConFormato && value is String) TextoFormato.limpiar(value) else value
+                Updates.set(key, limpio)
+            }
 
         if (safeUpdates.isEmpty()) {
             return Result.failure(IllegalArgumentException("No hay campos válidos para actualizar"))
