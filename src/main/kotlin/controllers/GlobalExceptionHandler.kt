@@ -60,6 +60,18 @@ class GlobalExceptionHandler {
                 )
             )
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException::class)
+    fun handleTooLarge(ex: org.springframework.web.multipart.MaxUploadSizeExceededException): ResponseEntity<Map<String, Any>> =
+        ResponseEntity.status(413)
+            .body(
+                mapOf(
+                    "timestamp" to LocalDateTime.now().toString(),
+                    "status" to 413,
+                    "error" to "Payload Too Large",
+                    "message" to "El archivo es demasiado grande (máximo 10 MB)"
+                )
+            )
+
     @ExceptionHandler(Exception::class)
     fun handleGeneric(ex: Exception): ResponseEntity<Map<String, Any>> =
         ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -72,8 +84,8 @@ class GlobalExceptionHandler {
                 )
             )
 
-	@ExceptionHandler(com.mongodb.MongoWriteException::class)
-fun handleMongoWrite(ex: com.mongodb.MongoWriteException): ResponseEntity<Map<String, Any>> =
-    if (ex.code == 11000) handleConflict(DuplicateEntityException("El registro ya existe"))
-    else handleGeneric(ex)
+    @ExceptionHandler(com.mongodb.MongoWriteException::class)
+    fun handleMongoWrite(ex: com.mongodb.MongoWriteException): ResponseEntity<Map<String, Any>> =
+        if (ex.code == 11000) handleConflict(DuplicateEntityException("El registro ya existe"))
+        else handleGeneric(ex)
 }

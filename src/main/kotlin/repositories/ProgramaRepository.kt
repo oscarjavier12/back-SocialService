@@ -60,7 +60,8 @@ class ProgramaRepository(
             nombre = TextoFormato.limpiar(programa.nombre),
             area = programa.area?.trim(),
             objetivo = TextoFormato.limpiar(programa.objetivo),
-            impacto_social = TextoFormato.limpiar(programa.impacto_social)
+            impacto_social = TextoFormato.limpiar(programa.impacto_social),
+            tiene_pdf = false
         )
 
         collection.insertOne(aGuardar)
@@ -84,6 +85,18 @@ class ProgramaRepository(
             return Result.failure(NotFoundEntityException("No existe"))
         }
         return Result.success(result.modifiedCount)
+    }
+
+    fun findById(id: ObjectId): Programa? =
+        collection.find(Filters.eq("_id", id)).first()
+
+    // Lo usa PdfController (no se puede cambiar desde el PATCH normal)
+    fun marcarPdf(id: ObjectId, tiene: Boolean): Result<Unit> {
+        val resultado = collection.updateOne(Filters.eq("_id", id), Updates.set("tiene_pdf", tiene))
+        if (resultado.matchedCount == 0L) {
+            return Result.failure(NotFoundEntityException("No existe"))
+        }
+        return Result.success(Unit)
     }
 
     fun deleteById(id: ObjectId): Result<Long> {

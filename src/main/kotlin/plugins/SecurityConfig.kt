@@ -50,6 +50,11 @@ class SecurityConfig(
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/programas_internas/*/pdf",
+                        "/programas_externas/*/pdf"
+                    ).authenticated()
                     .requestMatchers(HttpMethod.GET, "/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                     .requestMatchers(
@@ -93,9 +98,9 @@ class SecurityConfig(
         return object : OncePerRequestFilter() {
             override fun shouldNotFilter(request: HttpServletRequest): Boolean =
                 request.method.equals(HttpMethod.GET.name(), ignoreCase = true) ||
-                    request.method.equals(HttpMethod.OPTIONS.name(), ignoreCase = true) ||
-                    (request.method.equals(HttpMethod.POST.name(), ignoreCase = true) &&
-                        (request.servletPath == "/auth/login" || request.requestURI == "/auth/login"))
+                        request.method.equals(HttpMethod.OPTIONS.name(), ignoreCase = true) ||
+                        (request.method.equals(HttpMethod.POST.name(), ignoreCase = true) &&
+                                (request.servletPath == "/auth/login" || request.requestURI == "/auth/login"))
 
             override fun doFilterInternal(
                 request: HttpServletRequest,
@@ -129,10 +134,9 @@ class SecurityConfig(
     fun corsConfigurationSource(): CorsConfigurationSource {
         val config = CorsConfiguration().apply {
             allowedOrigins = listOf(
-		    "https://mireparto.online",
-		    "http://localhost:4200",
-		    "https://sitvogest.mireparto.online"
-	    )
+                "https://sitvogest.mireparto.online",
+                "https://sitvogest.sitvo.net/"
+            )
             allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             allowedHeaders = listOf("Content-Type", "Authorization")
             allowCredentials = true

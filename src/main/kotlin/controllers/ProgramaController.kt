@@ -1,6 +1,7 @@
 package controllers
 
 import models.Programa
+import repositories.PdfService
 import repositories.ProgramaRepository
 import org.bson.types.ObjectId
 import org.springframework.beans.factory.annotation.Qualifier
@@ -17,7 +18,8 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class ProgramaController(
     @Qualifier("programaInternasRepo") private val internasRepo: ProgramaRepository,
-    @Qualifier("programaExternasRepo") private val externasRepo: ProgramaRepository
+    @Qualifier("programaExternasRepo") private val externasRepo: ProgramaRepository,
+    private val pdfService: PdfService
 ) {
 
     @GetMapping("/programas_internas")
@@ -49,12 +51,18 @@ class ProgramaController(
         mapOf("modificados" to externasRepo.patchById(parseObjectId(id), payload).getOrThrow())
 
     @DeleteMapping("/programas_internas/{id}")
-    fun deleteInterno(@PathVariable id: String): Map<String, Long> =
-        mapOf("eliminados" to internasRepo.deleteById(parseObjectId(id)).getOrThrow())
+    fun deleteInterno(@PathVariable id: String): Map<String, Long> {
+        val eliminados = internasRepo.deleteById(parseObjectId(id)).getOrThrow()
+        pdfService.eliminar("internas", id) // también se borra su PDF
+        return mapOf("eliminados" to eliminados)
+    }
 
     @DeleteMapping("/programas_externas/{id}")
-    fun deleteExterno(@PathVariable id: String): Map<String, Long> =
-        mapOf("eliminados" to externasRepo.deleteById(parseObjectId(id)).getOrThrow())
+    fun deleteExterno(@PathVariable id: String): Map<String, Long> {
+        val eliminados = externasRepo.deleteById(parseObjectId(id)).getOrThrow()
+        pdfService.eliminar("externas", id) // también se borra su PDF
+        return mapOf("eliminados" to eliminados)
+    }
 
     private fun parseObjectId(id: String): ObjectId =
         try {
