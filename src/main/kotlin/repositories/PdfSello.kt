@@ -14,6 +14,11 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 
+/**
+ * Estampa un QR pequeño en la esquina superior izquierda de la página
+ * (se respeta la rotación de la página, así que en PDFs escaneados "arriba a la izquierda"
+ * es lo que se ve en pantalla). No agrega hojas nuevas.
+ */
 object PdfSello {
 
     // Lado del cuadro del QR en puntos (58 pt ≈ 2 cm). Incluye su borde blanco.
@@ -25,7 +30,7 @@ object PdfSello {
     // true = solo la primera página; false = todas las páginas
     private const val SOLO_PRIMERA_PAGINA = true
 
-    fun agregarQr(original: ByteArray, urlVerificacion: String): ByteArray {
+    fun agregarQr(original: ByteArray, urlVerificacion: String, giro: Int = 0): ByteArray {
         try {
             Loader.loadPDF(original).use { doc ->
                 if (doc.isEncrypted) {
@@ -42,6 +47,14 @@ object PdfSello {
                 )
                 val matriz = QRCodeWriter().encode(urlVerificacion, BarcodeFormat.QR_CODE, 0, 0, hints)
                 val qrBase = escalar(MatrixToImageWriter.toBufferedImage(matriz), 10)
+
+                // Giro elegido por el usuario (0, 90, 180 o 270): se aplica a TODAS las páginas
+                // y queda guardado en el archivo. El QR se coloca ya con la página girada.
+                if (giro != 0) {
+                    for (p in doc.pages) {
+                        p.rotation = (((p.rotation + giro) % 360) + 360) % 360
+                    }
+                }
 
                 val paginas = if (SOLO_PRIMERA_PAGINA) listOf(doc.getPage(0)) else doc.pages.toList()
                 val imagenesPorRotacion = mutableMapOf<Int, PDImageXObject>()

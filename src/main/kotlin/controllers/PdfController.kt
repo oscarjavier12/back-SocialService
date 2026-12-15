@@ -31,14 +31,18 @@ class PdfController(
     fun subir(
         @PathVariable origen: String,
         @PathVariable id: String,
-        @RequestParam("archivo") archivo: MultipartFile
+        @RequestParam("archivo") archivo: MultipartFile,
+        @RequestParam("rotacion", defaultValue = "0") rotacion: Int
     ): Map<String, Any> {
+        if (rotacion % 90 != 0) throw IllegalArgumentException("Giro inválido")
+        val giro = ((rotacion % 360) + 360) % 360
+
         val oid = parseObjectId(id)
         val repo = repoDe(origen)
         val programa = repo.findById(oid) ?: throw NotFoundEntityException("No existe el programa")
         val subidoPor = SecurityContextHolder.getContext().authentication?.name ?: "desconocido"
 
-        val codigo = pdfService.guardar(origen, id, archivo, programa, subidoPor)
+        val codigo = pdfService.guardar(origen, id, archivo, programa, subidoPor, giro)
         repo.marcarPdf(oid, true).getOrThrow()
         return mapOf("tiene_pdf" to true, "codigo" to codigo)
     }

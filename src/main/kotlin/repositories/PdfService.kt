@@ -71,7 +71,8 @@ class PdfService(
         idPrograma: String,
         archivo: MultipartFile,
         programa: Programa,
-        subidoPor: String
+        subidoPor: String,
+        giro: Int = 0
     ): String {
         if (archivo.isEmpty) throw IllegalArgumentException("El archivo está vacío")
         if (archivo.size > MAX_BYTES) throw IllegalArgumentException("El PDF no puede pesar más de 10 MB")
@@ -87,7 +88,7 @@ class PdfService(
         val ahora = OffsetDateTime.now(ZONA)
 
         // 1) Se estampa un QR pequeño en la esquina superior izquierda de la primera página
-        val sellado = PdfSello.agregarQr(original, "$urlBase/verificar/$codigo")
+        val sellado = PdfSello.agregarQr(original, "$urlBase/verificar/$codigo", giro)
         // 2) La huella se calcula sobre el archivo FINAL (el que se guarda y se descarga)
         val huella = sha256(sellado)
 
