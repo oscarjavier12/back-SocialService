@@ -134,8 +134,9 @@ class SecurityConfig(
     fun corsConfigurationSource(): CorsConfigurationSource {
         val config = CorsConfiguration().apply {
             allowedOrigins = listOf(
-                "https://sitvogest.mireparto.online",
-                "https://sitvogest.sitvo.net/"
+                "https://mireparto.online",
+                "http://localhost:4200",
+                "https://sitvogest.mireparto.online"
             )
             allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             allowedHeaders = listOf("Content-Type", "Authorization")
