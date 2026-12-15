@@ -1,7 +1,11 @@
 package com.example.backsocialservice
 
+import com.auth0.jwt.JWT
+import com.auth0.jwt.algorithms.Algorithm
 import config.JacksonObjectIdConfig
+import controllers.GlobalExceptionHandler
 import controllers.InstanciaController
+import controllers.PdfController
 import controllers.ProgramaController
 import models.Instancia
 import models.Programa
@@ -9,27 +13,44 @@ import org.bson.types.ObjectId
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
+import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import plugins.SecurityConfig
 import repositories.InstanciaRepository
+import repositories.PdfArchivo
+import repositories.PdfService
 import repositories.ProgramaRepository
+import java.util.Date
 
-@WebMvcTest(controllers = [InstanciaController::class, ProgramaController::class])
-@Import(SecurityConfig::class, JacksonObjectIdConfig::class)
+@WebMvcTest(controllers = [InstanciaController::class, ProgramaController::class, PdfController::class])
+@Import(SecurityConfig::class, JacksonObjectIdConfig::class, GlobalExceptionHandler::class)
 class SecurityConfigTest {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
+
+    @Value("\${jwt.secret}")
+    private lateinit var jwtSecret: String
+
+    @Value("\${jwt.issuer:ktor-api}")
+    private lateinit var jwtIssuer: String
+
+    @Value("\${jwt.audience:ktor-audience}")
+    private lateinit var jwtAudience: String
 
     @MockitoBean(name = "instanciaInternasRepo")
     private lateinit var instanciaInternasRepo: InstanciaRepository
@@ -42,6 +63,18 @@ class SecurityConfigTest {
 
     @MockitoBean(name = "programaExternasRepo")
     private lateinit var programaExternasRepo: ProgramaRepository
+
+    @MockitoBean
+    private lateinit var pdfService: PdfService
+
+    private fun generarTokenValido(userId: String = "507f1f77bcf86cd799439099", rol: String = "admin"): String =
+        JWT.create()
+            .withAudience(jwtAudience)
+            .withIssuer(jwtIssuer)
+            .withClaim("userId", userId)
+            .withClaim("rol", rol)
+            .withExpiresAt(Date(System.currentTimeMillis() + 60_000L))
+            .sign(Algorithm.HMAC256(jwtSecret))
 
     @Test
     fun `GET endpoints do not require authentication and serialize ObjectId as hex string`() {

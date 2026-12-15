@@ -21,6 +21,7 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
@@ -95,12 +96,25 @@ class SecurityConfig(
             .withIssuer(jwtIssuer)
             .build()
 
+        val protectedGetMatchers = listOf(
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/programas_internas/*/pdf"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/programas_externas/*/pdf")
+        )
+
         return object : OncePerRequestFilter() {
-            override fun shouldNotFilter(request: HttpServletRequest): Boolean =
-                request.method.equals(HttpMethod.GET.name(), ignoreCase = true) ||
-                        request.method.equals(HttpMethod.OPTIONS.name(), ignoreCase = true) ||
-                        (request.method.equals(HttpMethod.POST.name(), ignoreCase = true) &&
-                                (request.servletPath == "/auth/login" || request.requestURI == "/auth/login"))
+            override fun shouldNotFilter(request: HttpServletRequest): Boolean {
+                if (request.method.equals(HttpMethod.OPTIONS.name(), ignoreCase = true)) return true
+                if (request.method.equals(HttpMethod.POST.name(), ignoreCase = true) &&
+                    (request.servletPath == "/auth/login" || request.requestURI == "/auth/login")
+                ) {
+                    return true
+                }
+                if (request.method.equals(HttpMethod.GET.name(), ignoreCase = true)) {
+                    // Only filter GET endpoints that require authentication; public GET routes ignore invalid tokens.
+                    return protectedGetMatchers.none { it.matches(request) }
+                }
+                return false
+            }
 
             override fun doFilterInternal(
                 request: HttpServletRequest,
@@ -140,6 +154,7 @@ class SecurityConfig(
             )
             allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             allowedHeaders = listOf("Content-Type", "Authorization")
+            exposedHeaders = listOf("Content-Disposition")
             allowCredentials = true
         }
         return UrlBasedCorsConfigurationSource().apply {
