@@ -36,7 +36,8 @@ class AuthController(
             ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(mapOf("error" to "Credenciales inválidas"))
 
-        val (userId, rol) = authData
+        val (userId, rawRol) = authData
+        val rol = rawRol.ifBlank { "usuario" }
         val token = JWT.create()
             .withAudience(jwtAudience)
             .withIssuer(jwtIssuer)
@@ -45,6 +46,6 @@ class AuthController(
             .withExpiresAt(Date(System.currentTimeMillis() + 3_600_000L))
             .sign(Algorithm.HMAC256(jwtSecret))
 
-        return ResponseEntity.ok(LoginResponse(token = token))
+        return ResponseEntity.ok(LoginResponse(token = token, rol = rol))
     }
 }
