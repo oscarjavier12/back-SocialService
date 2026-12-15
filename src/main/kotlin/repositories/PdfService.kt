@@ -21,13 +21,12 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 class PdfArchivo(val nombre: String, val bytes: ByteArray)
 
 /**
  * Guarda los PDF en MongoDB (GridFS) y lleva el registro de verificación:
- *  - Cada PDF subido recibe una hoja final con un QR y un código único.
+ *  - Cada PDF subido recibe un QR pequeño en la esquina superior izquierda y un código único.
  *  - En la colección "Verificaciones" se guarda: código, fecha, huella SHA-256 del archivo final, etc.
  */
 @Service
@@ -86,12 +85,9 @@ class PdfService(
         val b = bucket(origen)
         val codigo = generarCodigo()
         val ahora = OffsetDateTime.now(ZONA)
-        val fechaTexto = ahora.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
 
-        // 1) Se agrega la hoja con el QR al final del PDF
-        val sellado = PdfSello.agregarHojaDeVerificacion(
-            original, "$urlBase/verificar/$codigo", codigo, fechaTexto
-        )
+        // 1) Se estampa un QR pequeño en la esquina superior izquierda de la primera página
+        val sellado = PdfSello.agregarQr(original, "$urlBase/verificar/$codigo")
         // 2) La huella se calcula sobre el archivo FINAL (el que se guarda y se descarga)
         val huella = sha256(sellado)
 
