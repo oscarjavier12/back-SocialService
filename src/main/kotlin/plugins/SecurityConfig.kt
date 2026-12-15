@@ -51,12 +51,8 @@ class SecurityConfig(
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                    .requestMatchers(
-                        HttpMethod.GET,
-                        "/programas_internas/*/pdf",
-                        "/programas_externas/*/pdf"
-                    ).authenticated()
-                    .requestMatchers(HttpMethod.GET, "/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/verificar/*").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                     .requestMatchers(
                         HttpMethod.POST,
@@ -96,10 +92,7 @@ class SecurityConfig(
             .withIssuer(jwtIssuer)
             .build()
 
-        val protectedGetMatchers = listOf(
-            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/programas_internas/*/pdf"),
-            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/programas_externas/*/pdf")
-        )
+        val publicGetMatcher = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/verificar/*")
 
         return object : OncePerRequestFilter() {
             override fun shouldNotFilter(request: HttpServletRequest): Boolean {
@@ -109,11 +102,8 @@ class SecurityConfig(
                 ) {
                     return true
                 }
-                if (request.method.equals(HttpMethod.GET.name(), ignoreCase = true)) {
-                    // Only filter GET endpoints that require authentication; public GET routes ignore invalid tokens.
-                    return protectedGetMatchers.none { it.matches(request) }
-                }
-                return false
+                // Public QR verification endpoint ignores invalid/missing tokens.
+                return publicGetMatcher.matches(request)
             }
 
             override fun doFilterInternal(

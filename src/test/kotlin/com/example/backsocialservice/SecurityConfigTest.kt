@@ -77,9 +77,17 @@ class SecurityConfigTest {
             .sign(Algorithm.HMAC256(jwtSecret))
 
     @Test
-    fun `GET endpoints do not require authentication and serialize ObjectId as hex string`() {
+    fun `GET endpoints require authentication and serialize ObjectId as hex string when authorized`() {
         val instanciaId = "507f1f77bcf86cd799439011"
         val programaId = "507f1f77bcf86cd799439012"
+        val token = generarTokenValido()
+
+        mockMvc.perform(get("/instancias_internas")).andExpect(status().isUnauthorized)
+        mockMvc.perform(get("/instancias_externas")).andExpect(status().isUnauthorized)
+        mockMvc.perform(get("/programas_internas")).andExpect(status().isUnauthorized)
+        mockMvc.perform(get("/programas_externas")).andExpect(status().isUnauthorized)
+        mockMvc.perform(get("/programas_internas/$programaId/pdf")).andExpect(status().isUnauthorized)
+        mockMvc.perform(get("/programas_externas/$programaId/pdf")).andExpect(status().isUnauthorized)
 
         `when`(instanciaInternasRepo.findAll()).thenReturn(
             listOf(Instancia(_id = ObjectId(instanciaId), nombre = "TecNM"))
@@ -89,30 +97,68 @@ class SecurityConfigTest {
             listOf(Programa(_id = ObjectId(programaId), clave = "PRG-01"))
         )
         `when`(programaExternasRepo.findAll()).thenReturn(emptyList())
+        `when`(pdfService.leer("internas", programaId)).thenReturn(
+            PdfArchivo(bytes = byteArrayOf(1, 2, 3), nombre = "doc.pdf")
+        )
 
-        mockMvc.perform(get("/instancias_internas"))
+        mockMvc.perform(
+            get("/instancias_internas")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer $token")
+        )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$[0]._id").value(instanciaId))
             .andExpect(jsonPath("$[0].nombre").value("TecNM"))
 
-        mockMvc.perform(get("/instancias_externas")).andExpect(status().isOk)
+        mockMvc.perform(
+            get("/instancias_externas")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer $token")
+        ).andExpect(status().isOk)
 
-        mockMvc.perform(get("/programas_internas"))
+        mockMvc.perform(
+            get("/programas_internas")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer $token")
+        )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$[0]._id").value(programaId))
             .andExpect(jsonPath("$[0].clave").value("PRG-01"))
 
-        mockMvc.perform(get("/programas_externas")).andExpect(status().isOk)
+        mockMvc.perform(
+            get("/programas_externas")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer $token")
+        ).andExpect(status().isOk)
+
+        mockMvc.perform(
+            get("/programas_internas/$programaId/pdf")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer $token")
+        )
+            .andExpect(status().isOk)
+            .andExpect(content().contentType(MediaType.APPLICATION_PDF))
     }
 
     @Test
-    fun `GET endpoints ignore invalid or expired bearer tokens`() {
-        `when`(instanciaInternasRepo.findAll()).thenReturn(emptyList())
-
+    fun `GET endpoints reject invalid or expired bearer tokens`() {
         mockMvc.perform(
             get("/instancias_internas")
-                .header("Authorization", "Bearer token-invalido-o-expirado")
-        ).andExpect(status().isOk)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido-o-expirado")
+        )
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.error").value("Token inválido o expirado"))
+    }
+
+    @Test
+    fun `public verification GET endpoint does not require authentication`() {
+        `when`(pdfService.verificar("abc123")).thenReturn(mapOf("valido" to true))
+
+        mockMvc.perform(get("/verificar/abc123"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.valido").value(true))
+
+        mockMvc.perform(
+            get("/verificar/abc123")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido-o-expirado")
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.valido").value(true))
     }
 
     @Test
