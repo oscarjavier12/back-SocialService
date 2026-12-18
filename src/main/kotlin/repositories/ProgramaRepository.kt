@@ -28,7 +28,8 @@ class ProgramaRepository(
         "beneficiarios_indirectos",
         "fecha_solicitud",
         "fecha_inicio",
-        "fecha_termino"
+        "fecha_termino",
+        "cupos"
     )
     // Campos que aceptan <b>, <i>, <u>
     private val camposConFormato = setOf("nombre", "objetivo", "impacto_social")
@@ -61,7 +62,8 @@ class ProgramaRepository(
             area = programa.area?.trim(),
             objetivo = TextoFormato.limpiar(programa.objetivo),
             impacto_social = TextoFormato.limpiar(programa.impacto_social),
-            tiene_pdf = false
+            tiene_pdf = false,
+            cupos = programa.cupos ?: 1
         )
 
         collection.insertOne(aGuardar)
@@ -72,7 +74,11 @@ class ProgramaRepository(
         val safeUpdates = payload
             .filterKeys { key -> key in allowedPatchFields }
             .map { (key, value) ->
-                val limpio = if (key in camposConFormato && value is String) TextoFormato.limpiar(value) else value
+                val limpio = when {
+                    key in camposConFormato && value is String -> TextoFormato.limpiar(value)
+                    key == "cupos" && value == null -> 1
+                    else -> value
+                }
                 Updates.set(key, limpio)
             }
 

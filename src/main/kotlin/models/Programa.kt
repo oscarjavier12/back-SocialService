@@ -39,5 +39,6 @@ data class Programa(
     @Field("fecha_termino")
     val fecha_termino: String? = null,
     @Field("tiene_pdf")
-    val tiene_pdf: Boolean? = null
+    val tiene_pdf: Boolean? = null,
+    val cupos: Int? = 1
 )

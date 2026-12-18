@@ -9,7 +9,9 @@ import org.bson.BsonArray
 import org.bson.BsonDocument
 import org.bson.BsonDocumentReader
 import org.bson.BsonDocumentWriter
+import org.bson.BsonInt32
 import org.bson.BsonInt64
+import org.bson.BsonNull
 import org.bson.BsonObjectId
 import org.bson.BsonString
 import org.bson.codecs.DecoderContext
@@ -73,12 +75,32 @@ class MongoCodecTest {
         assertEquals(instanciaOid.toHexString(), decoded.instancia_id)
         assertEquals(listOf("Sistemas"), decoded.carreras_requeridas)
         assertEquals(10, decoded.beneficiarios_directos)
+        assertEquals(1, decoded.cupos)
         assertEquals(Responsable(nombre = "Juan", telefono_contacto = "9510000000"), decoded.responsable)
 
         val encoded = BsonDocument()
         codec.encode(BsonDocumentWriter(encoded), decoded, EncoderContext.builder().build())
         assertEquals("PRG-01", encoded.getString("clave").value)
+        assertEquals(1, encoded.getInt32("cupos").value)
         assertEquals("Juan", encoded.getDocument("responsable").getString("nombre").value)
+    }
+
+    @Test
+    fun `codec registry handles cupos default when null and explicit value`() {
+        val codec = registry.get(Programa::class.java)
+        val docNull = BsonDocument()
+            .append("clave", BsonString("PRG-02"))
+            .append("cupos", BsonNull.VALUE)
+
+        val decodedNull = codec.decode(BsonDocumentReader(docNull), DecoderContext.builder().build())
+        assertEquals(1, decodedNull.cupos)
+
+        val docConValor = BsonDocument()
+            .append("clave", BsonString("PRG-03"))
+            .append("cupos", BsonInt32(5))
+
+        val decodedValor = codec.decode(BsonDocumentReader(docConValor), DecoderContext.builder().build())
+        assertEquals(5, decodedValor.cupos)
     }
 
     @Test
